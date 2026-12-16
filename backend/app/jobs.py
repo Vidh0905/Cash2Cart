@@ -200,7 +200,7 @@ def _worker() -> None:
     while not _stop.is_set():
         try:
             if not run_one():
-                _wake.wait(2.0)
+                _wake.wait(3600)
                 _wake.clear()
         except Exception:
             log.exception("job worker error")
