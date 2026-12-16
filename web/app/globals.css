@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 99%;
+    --foreground: 222 24% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 24% 12%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 40%;
+    --border: 220 13% 91%;
+    --input: 220 13% 88%;
+    --primary: 160 84% 29%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 160 84% 29%;
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+    --background: 222 28% 7%;
+    --foreground: 210 20% 96%;
+    --card: 222 26% 10%;
+    --card-foreground: 210 20% 96%;
+    --muted: 222 20% 15%;
+    --muted-foreground: 215 14% 65%;
+    --border: 222 18% 18%;
+    --input: 222 18% 22%;
+    --primary: 160 70% 45%;
+    --primary-foreground: 222 28% 7%;
+    --ring: 160 70% 45%;
+  }
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /* iPhone Safari zooms into any field smaller than 16px. Keep fields at 16px on phones. */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+  /* no grey flash and no double-tap zoom delay on taps */
+  a, button, [role="button"], summary, label {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@layer utilities {
+  /* soft dotted grid used behind the landing hero */
+  .bg-grid {
+    background-image: radial-gradient(hsl(var(--foreground) / 0.09) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 40%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 40%, transparent 100%);
+  }
+  .text-gradient {
+    background-image: linear-gradient(120deg, hsl(var(--primary)), hsl(172 70% 40%) 55%, hsl(190 80% 42%));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--d, 0ms);
+  }
+  .reveal.in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}

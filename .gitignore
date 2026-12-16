@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.local
+*.db
+backend/data/
+node_modules/
+.next/
+.DS_Store
+.coverage
+htmlcov/
+backend/reports/
+*.tsbuildinfo
+.hypothesis/
