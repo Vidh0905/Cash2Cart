@@ -1,6 +1,6 @@
 # Cash2Cart
 
-[![CI](https://github.com/<your-username>/Cash2Cart/actions/workflows/ci.yml/badge.svg)](https://github.com/<your-username>/Cash2Cart/actions/workflows/ci.yml)
+[![CI](https://github.com/Vidh0905/Cash2Cart/actions/workflows/ci.yml/badge.svg)](https://github.com/Vidh0905/Cash2Cart/actions/workflows/ci.yml)
 
 **Know when you will run out of stock, and out of cash.**
 
