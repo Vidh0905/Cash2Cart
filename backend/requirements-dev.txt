@@ -3,6 +3,6 @@ pytest==9.2.0
 pytest-cov==7.1.0
 httpx==0.29.0
 hypothesis==6.170.32
-ruff==0.17.6
+ruff==0.17.7
 pip-audit
 reportlab==4.4.4
