@@ -168,7 +168,7 @@ def new_guest() -> int:
 
 def load_demo(uid: int) -> int:
     s, i, e = sample.generate(n_skus=12, days=400)
-    for k, d in (("sales", s), ("inventory", i), ("expenses", e)):
+    for k, d in (("sales", s), ("inventory", i), ("expenses", e.assign(amount=e.amount * 0.4))):
         ingest.save(k, d, uid)
     ingest.save_products(sample.products(12), uid)
     bump(uid)
