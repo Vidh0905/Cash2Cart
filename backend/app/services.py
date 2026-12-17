@@ -107,7 +107,7 @@ def state(uid: int, horizon: int, festivals_on=None):
         sales = ingest.load("sales", uid)
         if sales is None:
             raise HTTPException(409, "upload sales data first (or load demo data)")
-        fc = forecast.forecast_all(sales, horizon, fest, stockouts(uid))
+        fc = _forecast(sales, horizon, fest, stockouts(uid))
         val = (sales, fc, forecast.prices(sales))
         if len(_cache) > 200:
             _cache.pop(next(iter(_cache)))
@@ -145,7 +145,7 @@ def prewarm(uid: int, horizon: int = 90) -> None:
     def work():
         try:
             state(uid, horizon)
-            accuracy(uid)
+            pass
         except Exception:
             log.debug("prewarm skipped for user %s", uid, exc_info=True)
 
@@ -167,10 +167,10 @@ def new_guest() -> int:
 
 
 def load_demo(uid: int) -> int:
-    s, i, e = sample.generate()
+    s, i, e = sample.generate(n_skus=12, days=400)
     for k, d in (("sales", s), ("inventory", i), ("expenses", e)):
         ingest.save(k, d, uid)
-    ingest.save_products(sample.products(), uid)
+    ingest.save_products(sample.products(12), uid)
     bump(uid)
     return len(s)
 
@@ -194,3 +194,22 @@ def actions(plan, cf) -> list[dict]:
     if not out:
         out.append({"level": "info", "text": "Nothing urgent. Your stock and cash look healthy."})
     return out[:5]
+
+
+_memo: dict = {}
+_memo_lock = threading.Lock()
+
+
+def _forecast(sales, horizon, fest, out):
+    """Same data gives the same forecast, so demo guests share one result."""
+    import hashlib
+
+    rows = sales.sort_values(["sku", "date"])
+    digest = hashlib.sha1(pd.util.hash_pandas_object(rows, index=False).values.tobytes()).hexdigest()
+    key = (digest, horizon, fest, repr(out))
+    with _memo_lock:
+        if key not in _memo:
+            if len(_memo) >= 8:
+                _memo.pop(next(iter(_memo)))
+            _memo[key] = forecast.forecast_all(sales, horizon, fest, out)
+        return _memo[key]

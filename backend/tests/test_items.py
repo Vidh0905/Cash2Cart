@@ -23,7 +23,7 @@ def test_items_need_login():
 def test_list_has_names_stock_and_price():
     h = _guest()
     items = _by_sku(h)
-    assert len(items) == 30
+    assert len(items) == 12
     first = items["SKU001"]
     assert first["name"] == "Basmati Rice 5kg"
     assert first["current_stock"] is not None and first["price"] and first["has_sales"]
