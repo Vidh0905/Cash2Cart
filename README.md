@@ -45,7 +45,7 @@ Small shops often reorder by gut feel. Overstock locks up cash, understock loses
 1. **Demand forecast per product** with a likely range. Holt-Winters for regular sellers, Croston for slow movers, plus a festival lift (Diwali, Holi, Dussehra, Eid, Christmas) learned from each shop's own past sales.
 2. **"What to do today" list**: which products to order, how many, and by when. Downloadable as a CSV for suppliers, or as a WhatsApp-ready message in English and Hindi.
 3. **Cash runway** with what-if sliders: sales change, late supplier, late customers, supplier credit.
-4. **Bring your own data**: Excel, CSV or text PDF, plus Tally XML, Flipkart, Amazon and Shopify exports (auto-detected). Large imports run as background jobs with progress.
+4. **Bring your own data**: Excel, CSV or text PDF, plus one combined file (sales, expenses and stock together), Tally XML, Flipkart, Amazon and Shopify exports (auto-detected). Large imports run as background jobs with progress.
 5. **Insights**: best sellers, growing and falling products, money stuck in slow stock, low-profit products, best weekday, expenses.
 
 <details>
@@ -75,7 +75,7 @@ Forecast quality is measured offline with rolling-origin cross-validation (4 fol
 - The higher fill rate comes with 6-12% more stock on hand, and it does not reach the 95% service target.
 - This is UK wholesale data, not Indian retail data, so these results do not prove accuracy for Indian shops. Festival adjustments are not measured by this evaluation.
 
-To reproduce (Windows PowerShell: set the cap first with `$env:MAX_SKUS = "300"`):
+Download the dataset from the UCI link above and place it at `backend/data/online_retail_II.xlsx`. To reproduce (Windows PowerShell: set the cap first with `$env:MAX_SKUS = "300"`):
 
 ```bash
 cd backend
@@ -144,13 +144,13 @@ Open http://localhost:3000 and click "Try live demo".
 
 ## API
 
-FastAPI with interactive docs at `/docs` (Swagger UI) and `/redoc`.
+FastAPI. Interactive Swagger docs at `/docs` in local/dev only (disabled when `ENV=prod`).
 
 | Area | Examples |
 |---|---|
 | Auth | `POST /api/signup`, `/api/login`, `/api/guest`, `GET /api/me` |
 | Data | `POST /api/upload/{kind}`, `POST /api/demo`, `GET /api/status` |
-| Imports | `POST /api/import/{tally\|flipkart\|amazon\|shopify\|auto}`, `GET /api/jobs/{id}` |
+| Imports | `POST /api/import/{tally\|flipkart\|amazon\|shopify\|auto}`, `POST /api/upload-combined`, `GET /api/jobs/{id}` |
 | Analytics | `GET /api/dashboard`, `/api/sku/{sku}`, `/api/insights`, `PUT /api/festivals` |
 | Health | `GET /health`, `/health/ready` |
 
@@ -193,6 +193,7 @@ pytest -q --cov=app
 - The cash view is a simple estimate: constant daily expenses, cost of goods paid as items sell, GST approximated as a rate on monthly profit margin, loan EMI as a flat monthly amount. If no cash balance is entered, it assumes a placeholder of Rs 10,00,000.
 - Returns are netted against same-day sales of the same product. A return with no same-day sale is ignored.
 - Scanned or photo PDFs are not supported (needs OCR).
+- Only the top 150 products by sales are used by default (`MAX_SKUS`).
 - Products come from file uploads; there is no in-app product editor yet.
 - Rate limiter and cache are in-process, so run a single API worker. Behind a proxy, set `TRUST_PROXY=true` so clients are counted separately.
 
