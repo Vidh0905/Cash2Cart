@@ -6,10 +6,39 @@
 
 A forecasting and cash-flow tool for small Indian retailers. Upload your sales, stock and expenses, and get future sales, an order plan and a cash projection in plain language. Try what-if changes before you commit.
 
-**Live demo:** https://<your-vercel-url> (click "Try live demo"; the first load can take ~50 seconds on free hosting)
-**API docs:** https://<your-render-url>/docs
+**Live demo:** https://cash2-cart.vercel.app (click "Try live demo")
+**API health:** https://cash2cart-api.onrender.com
 
-<!-- Add 3-4 screenshots or one short GIF here: docs/img/overview.png, forecast.png, inventory.png, cashflow.png -->
+## Screenshots
+
+### Landing Page
+<img src="docs/images/landing.png" width="100%">
+
+### Dashboard Overview
+<img src="docs/images/overview.png" width="100%">
+
+### Inventory Management
+<img src="docs/images/inventory.png" width="100%">
+
+### Demand Forecast
+<img src="docs/images/forecast.png" width="100%">
+
+### Cash Flow
+<img src="docs/images/cashflow.png" width="100%">
+
+## Why?
+
+Small shops often reorder by gut feel. Overstock locks up cash, understock loses sales, and festival weeks make both worse. Cash2Cart answers three questions: what will sell, what should I order today, and will my cash last?
+
+## How It Works
+
+1. **Data Ingestion:** Upload business data through supported files and platform exports.
+2. **Validation & Normalization:** Clean and standardize records into a consistent product-level dataset.
+3. **Forecasting Engine:** Generate SKU-level demand forecasts using models selected for each product's sales pattern.
+4. **Decision Engine:** Convert forecasts into reorder quantities, order deadlines and cash-flow projections.
+5. **Dashboard & Exports:** Display recommendations, insights and what-if scenarios through the dashboard and downloadable reports.
+
+**Workflow:** Data Upload → Processing → Forecasting → Recommendations → Dashboard
 
 ## What it does
 
@@ -53,11 +82,37 @@ cd backend
 MAX_SKUS=300 python scripts/eval_real.py data/online_retail_II.xlsx --horizon 14 --folds 4 --policy
 ```
 
-## Tech stack
+## Tech Stack
 
-- **Backend:** FastAPI, SQLAlchemy 2 (SQLite / Postgres), Alembic, pandas, statsmodels
-- **Frontend:** Next.js 14, Tailwind, Recharts, TanStack Table
-- **Ops:** Docker, GitHub Actions (ruff, pytest with coverage, pip-audit, build), Dependabot
+### Frontend
+- Next.js 15 (App Router) + React 19 + TypeScript
+- Tailwind CSS 3, next-themes (dark/light), lucide-react icons
+- Recharts (charts), TanStack Table (data tables), Sonner (toasts)
+
+### Backend
+- Python 3.13 + FastAPI + Uvicorn
+- Pydantic / pydantic-settings (validation, config)
+- SQLAlchemy 2 + Alembic (ORM, migrations)
+- JWT auth (PyJWT), rate limiting, GZip, structured JSON logging
+- Built-in background job queue + scheduler (uploads, imports, cleanup)
+
+### Data and ML
+- pandas + NumPy (cleaning, ingestion)
+- statsmodels (demand forecasting)
+- Inventory, reorder and cash-flow engines, festival-aware forecast adjustments
+- pdfplumber (PDF table reading), openpyxl (Excel)
+- defusedxml (safe Tally XML parsing)
+- Importers: Tally XML, Flipkart, Amazon, Shopify, combined single-file upload
+
+### Database
+- PostgreSQL (production, psycopg2)
+- SQLite (local dev and tests)
+
+### DevOps and Quality
+- Docker + docker-compose
+- GitHub Actions CI, Dependabot
+- pytest, pytest-cov (80% coverage gate), Hypothesis, Ruff (lint + format), pip-audit
+- reportlab (PDF report generation in tests)
 
 ## Run locally
 
@@ -140,7 +195,6 @@ pytest -q --cov=app
 - Scanned or photo PDFs are not supported (needs OCR).
 - Products come from file uploads; there is no in-app product editor yet.
 - Rate limiter and cache are in-process, so run a single API worker. Behind a proxy, set `TRUST_PROXY=true` so clients are counted separately.
-- No automated frontend tests yet. See [docs/ROADMAP.md](docs/ROADMAP.md) for planned work.
 
 ## License
 
