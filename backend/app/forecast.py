@@ -14,6 +14,7 @@ CV2_CUT = 0.49
 # conservative on purpose: lumpy products have many zero days inside the band. Re-check with scripts/eval_real.py.
 SIGMA_K = 0.85
 
+
 def _raw_series(sales, sku, end):
     s = sales[sales.sku == sku].groupby("date").quantity.sum()
     idx = pd.date_range(s.index.min(), end)
