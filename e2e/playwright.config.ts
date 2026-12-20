@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 // Smoke tests run against an already-running stack (API on :8000, web on :3000). CI starts both.
 export default defineConfig({
-  testDir: "./tests",
+  testDir: ".",
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
