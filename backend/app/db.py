@@ -27,8 +27,18 @@ _settings = get_settings()
 
 URL = _settings.database_url or (f"sqlite:///{Path(__file__).resolve().parent.parent / 'cash2cart.db'}")
 
-if URL.startswith("postgres://"):
-    URL = URL.replace("postgres://", "postgresql://", 1)
+
+def normalize_url(url: str) -> str:
+    """Neon/Render hand out postgres:// or postgresql:// URLs. SQLAlchemy 2.1 would then look for the newer
+    psycopg (v3) driver, but this project installs psycopg2, so name the driver explicitly."""
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://") :]
+    return url
+
+
+URL = normalize_url(URL)
 
 engine = create_engine(
     URL,

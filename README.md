@@ -56,7 +56,7 @@ Small shops often reorder by gut feel. Overstock locks up cash, understock loses
 - Guest demo with automatic cleanup after 24 hours
 - Category column on products (from your files, Tally stock groups, Shopify product types)
 - Account export and audit log
-- Auth: scrypt password hashes, httpOnly cookie JWT with token revocation, rate limits, password reset, per-tenant data isolation
+- Auth: scrypt password hashes, httpOnly cookie JWT with token revocation, rate limits, per-tenant data isolation, password-reset API (the login link is hidden until SMTP is configured)
 - Alembic migrations run automatically on startup, so old databases are upgraded in place
 
 </details>
@@ -113,6 +113,7 @@ MAX_SKUS=300 python scripts/eval_real.py data/online_retail_II.xlsx --horizon 14
 - Docker + docker-compose
 - GitHub Actions CI, Dependabot
 - pytest, pytest-cov (80% coverage gate), Hypothesis, Ruff (lint + format), pip-audit
+- Playwright browser smoke tests (landing page, demo login, dashboard, cash flow) run in CI
 - reportlab (PDF report generation in tests)
 
 ## Run locally
@@ -181,10 +182,19 @@ pip install -r requirements-dev.txt
 pytest -q --cov=app
 ```
 
+Browser smoke tests (need the API on :8000 and the web app on :3000):
+
+```bash
+cd e2e
+npm install
+npx playwright install chromium
+npx playwright test
+```
+
 ## Deploy
 
 1. **Database:** create a Neon Postgres project and copy the connection string.
-2. **API (Render):** web service, root directory `backend`, runtime Docker. Environment: `ENV=prod`, `JWT_SECRET` (random, 64 chars), `DATABASE_URL`, `APP_URL` (the exact web URL, https, no trailing slash), `TRUST_PROXY=true`, `PROXY_HOPS=2` (Vercel rewrite -> Render; otherwise all visitors share one rate-limit bucket). Add `SMTP_*` only if you want password-reset emails.
+2. **API (Render):** web service, root directory `backend`, runtime Docker. Environment: `ENV=prod`, `JWT_SECRET` (random, 64 chars), `DATABASE_URL`, `APP_URL` (the exact web URL, https, no trailing slash), `TRUST_PROXY=true`, `PROXY_HOPS=2` (Vercel rewrite -> Render; otherwise all visitors share one rate-limit bucket). Add `SMTP_*` and re-add the "Forgot password?" link in `web/components/auth-form.tsx` if you want password-reset emails.
 3. **Web (Vercel):** root directory `web`, environment `BACKEND_URL` (the Render URL). Set it **before** building, because rewrites are baked in at build time.
 4. Update `APP_URL` on Render with the final Vercel URL and redeploy.
 

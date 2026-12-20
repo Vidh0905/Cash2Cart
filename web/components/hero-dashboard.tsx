@@ -12,7 +12,7 @@ const ORDERS = [
 /** Animated sample dashboard for the hero. All numbers are demo data. */
 export function HeroDashboard() {
   return (
-    <div className="relative mx-auto w-full max-w-xl sm:mb-8">
+    <div className="relative mx-auto w-full max-w-xl sm:mb-10">
       <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-tr from-emerald-500/25 via-teal-400/10 to-transparent blur-2xl" />
       <div className="rounded-3xl border bg-card p-4 shadow-glow sm:p-5">
         <div className="mb-3 flex items-center justify-between">
@@ -72,7 +72,7 @@ export function HeroDashboard() {
         </div>
       </div>
 
-      <div className="absolute -bottom-8 -left-3 hidden animate-float rounded-2xl border bg-card px-3 py-2 text-xs shadow-soft sm:block">
+      <div className="absolute -bottom-10 -left-3 hidden animate-float rounded-2xl border bg-card px-3 py-2 text-xs shadow-soft sm:block">
         <div className="flex items-center gap-2">
           <span className="grid h-7 w-7 place-items-center rounded-lg bg-amber-500/15 text-amber-600"><AlertTriangle className="h-3.5 w-3.5" /></span>
           <div>

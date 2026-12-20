@@ -154,7 +154,7 @@ def _ma_forecaster(hist, h):
 
 def _model_forecaster(hist, h):
     fc, sigma, _ = forecast.fit_forecast(hist, h)
-    return fc, sigma
+    return fc, forecast.safety_sigma(sigma)
 
 
 def simulate_policy(vals, forecaster, z=1.645, lead=7, review=7, sim_days=56):

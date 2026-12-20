@@ -3,6 +3,8 @@ import math
 import numpy as np
 import pandas as pd
 
+from . import forecast
+
 ORDER = {"critical": 0, "reorder": 1, "overstock": 2, "ok": 3}
 KEEP_DAYS = 60  # dead-stock advice keeps this many days of cover and frees the rest
 
@@ -79,7 +81,7 @@ def plan(
             continue
         pr = products.get(r.sku, {})
         mu = float(np.mean(f["fc"][:horizon]))
-        sigma = float(f["sigma"])
+        sigma = forecast.safety_sigma(f["sigma"])
         L = int(r.lead_time_days)
         sd_L = _num(pr.get("lead_time_sd")) or 0.0
         stock = float(r.current_stock)

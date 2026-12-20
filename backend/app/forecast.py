@@ -1,3 +1,4 @@
+import os
 import warnings
 
 import numpy as np
@@ -13,6 +14,19 @@ CV2_CUT = 0.49
 # With K=1.15 the 80% band covered 93.6% on Online Retail II, with K=0.85 about 91%. Intervals are
 # conservative on purpose: lumpy products have many zero days inside the band. Re-check with scripts/eval_real.py.
 SIGMA_K = 0.85
+
+# Safety stock uses its own multiplier so the reorder logic can be tuned without changing the interval width.
+# Default equals SIGMA_K, so behaviour is unchanged. To tune, run scripts/eval_real.py --policy with e.g.
+# SAFETY_K=1.0 and compare fill rate against average stock on hand.
+try:
+    SAFETY_K = float(os.environ.get("SAFETY_K", SIGMA_K))
+except ValueError:
+    SAFETY_K = SIGMA_K
+
+
+def safety_sigma(sigma) -> float:
+    """Demand spread used for safety stock. `sigma` is the interval sigma (already scaled by SIGMA_K)."""
+    return float(sigma) * SAFETY_K / SIGMA_K
 
 
 def _raw_series(sales, sku, end):
