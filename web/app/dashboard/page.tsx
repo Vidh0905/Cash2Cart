@@ -36,7 +36,7 @@ const Note = ({ children }: { children: React.ReactNode }) => (
 );
 
 export default function Overview() {
-  const { data, loading, needsData, error, params } = useDash();
+  const { data, loading, needsData, error, params, cashSet, isGuest } = useDash();
   const ins = useInsights();
   const [range, setRange] = useState(60);
 
@@ -58,6 +58,7 @@ export default function Overview() {
   const risk = (data.inventory_counts.critical ?? 0) + (data.inventory_counts.reorder ?? 0);
   const ranges = [30, 60, 90].filter((r) => r <= params.horizon);
   const runway = data.runway_days;
+  const cashKnown = cashSet || isGuest; // demo guests use sample cash; real users must enter their own
   const stockSlices = (["critical", "reorder", "overstock", "ok"] as const).map((k) => ({
     name: STATUS_LABEL[k],
     value: data.inventory_counts[k] ?? 0,
@@ -79,11 +80,11 @@ export default function Overview() {
           <Kpi
             label="Cash will last"
             icon={Hourglass}
-            value={runway != null ? (runway > 0 ? `${runway} days` : "Today") : `${params.horizon}+ days`}
-            num={runway != null && runway > 0 ? runway : undefined}
+            value={!cashKnown ? "Add cash" : runway != null ? (runway > 0 ? `${runway} days` : "Today") : `${params.horizon}+ days`}
+            num={cashKnown && runway != null && runway > 0 ? runway : undefined}
             fmt={(n) => `${Math.round(n)} days`}
-            sub={runway != null ? "then your cash runs out" : "cash stays positive"}
-            danger={runway != null && runway < 30}
+            sub={!cashKnown ? "enter cash in hand in Settings" : isGuest && !cashSet ? "based on sample cash of Rs 10L" : runway != null ? "then your cash runs out" : "cash stays positive"}
+            danger={cashKnown && runway != null && runway < 30}
           />
         </Rise>
         <Rise i={1}>

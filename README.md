@@ -34,7 +34,7 @@ Small shops often reorder by gut feel. Overstock locks up cash, understock loses
 
 1. **Data Ingestion:** Upload business data through supported files and platform exports.
 2. **Validation & Normalization:** Clean and standardize records into a consistent product-level dataset.
-3. **Forecasting Engine:** Generate SKU-level demand forecasts using models selected for each product's sales pattern.
+3. **Forecasting Engine:** Generate SKU-level demand forecasts with weekly-seasonal Holt-Winters (moving average for products with under 4 weeks of history).
 4. **Decision Engine:** Convert forecasts into reorder quantities, order deadlines and cash-flow projections.
 5. **Dashboard & Exports:** Display recommendations, insights and what-if scenarios through the dashboard and downloadable reports.
 
@@ -42,7 +42,7 @@ Small shops often reorder by gut feel. Overstock locks up cash, understock loses
 
 ## What it does
 
-1. **Demand forecast per product** with a likely range. Holt-Winters for regular sellers, Croston for slow movers, plus a festival lift (Diwali, Holi, Dussehra, Eid, Christmas) learned from each shop's own past sales.
+1. **Demand forecast per product** with a likely range. Weekly-seasonal Holt-Winters for every product with 4+ weeks of history (moving average below that), plus a festival lift (Diwali, Holi, Dussehra, Eid, Christmas) learned from each shop's own past sales.
 2. **"What to do today" list**: which products to order, how many, and by when. Downloadable as a CSV for suppliers, or as a WhatsApp-ready message in English and Hindi.
 3. **Cash runway** with what-if sliders: sales change, late supplier, late customers, supplier credit.
 4. **Bring your own data**: Excel, CSV or text PDF, plus one combined file (sales, expenses and stock together), Tally XML, Flipkart, Amazon and Shopify exports (auto-detected). Large imports run as background jobs with progress.
@@ -67,12 +67,13 @@ Forecast quality is measured offline with rolling-origin cross-validation (4 fol
 
 | Online Retail II | Seasonal-naive (MASE) | Holt-Winters | ETS | App model (`auto`) | Fill rate vs 28-day-average policy |
 |---|---|---|---|---|---|
-| 150 SKUs | 1.001 | 0.916 | 0.907 | 1.020 | 91.1% vs 88.0% |
-| 300 SKUs | 1.126 | 1.027 | 1.020 | 1.140 | 90.5% vs 87.4% |
+| 150 SKUs | 1.001 | 0.916 | 0.907 | 0.916 | 89.1% vs 88.0% |
+| 300 SKUs | 1.126 | 1.027 | 1.020 | 1.027 | 88.5% vs 87.4% |
 
-- Holt-Winters and ETS beat the seasonal-naive baseline by about 8-9% at both sizes.
-- The app's automatic model selection (`auto`) is roughly level with the baseline at 150 SKUs and slightly behind at 300. Improving how lumpy products are routed is the next step.
-- The higher fill rate comes with 6-12% more stock on hand, and it does not reach the 95% service target.
+- The app model is now plain Holt-Winters. It beats the seasonal-naive baseline by about 8-9% at both sizes (WAPE 95.6% vs 104.8% at 150 SKUs). An earlier version that routed slow products to Croston scored worse than plain Holt-Winters, so the routing was removed.
+- Error is still high in absolute terms (WAPE about 96-98%): this data is noisy and lumpy, so the gain over the baseline is modest.
+- 80% prediction ranges contain the actual demand about 91% of the time. That is conservative: safe for stock planning, but it means more safety stock than needed.
+- In the reorder replay the fill rate is 1.1 points above a 28-day-average policy, with 8-18% more stock on hand. It does not reach the 95% service target. The earlier Croston-routed version had a better fill-rate-for-stock trade-off in this replay (91.1% at +12% stock), so safety-stock calibration is the next thing to improve.
 - This is UK wholesale data, not Indian retail data, so these results do not prove accuracy for Indian shops. Festival adjustments are not measured by this evaluation.
 
 Download the dataset from the UCI link above and place it at `backend/data/online_retail_II.xlsx`. To reproduce (Windows PowerShell: set the cap first with `$env:MAX_SKUS = "300"`):
@@ -156,7 +157,7 @@ FastAPI. Interactive Swagger docs at `/docs` in local/dev only (disabled when `E
 
 ## Design decisions
 
-- **Holt-Winters + Croston, not a deep model.** Each shop has little history per product, so simple, interpretable models are more reliable and easy to explain to a shopkeeper.
+- **Holt-Winters, not a deep model.** Each shop has little history per product, so a simple, interpretable model is more reliable and easy to explain to a shopkeeper. Per-product routing to Croston was tried and removed because it measured worse (see Accuracy).
 - **Festival lift is learned per shop.** A fixed "Diwali = +30%" would be wrong for most shops, so the lift is estimated from that shop's own past sales, and shops can switch festivals on or off.
 - **DB-backed job queue, no Redis.** Imports and large uploads need background work, but a worker-thread queue backed by the database keeps hosting simple and jobs survive restarts. The trade-off is one API process (see Limitations).
 - **Cookie JWT with revocation.** The token lives in an httpOnly cookie (not readable by JavaScript), and changing the password invalidates old tokens and reset links.
@@ -190,7 +191,7 @@ pytest -q --cov=app
 ## Limitations
 
 - Forecasting needs 1+ year of history for the festival effect; with less, there is no festival lift. No promotion inputs. Forecasts can run high for a few weeks right after a festival, because the model is fitted on history that includes the festival spike.
-- The cash view is a simple estimate: constant daily expenses, cost of goods paid as items sell, GST approximated as a rate on monthly profit margin, loan EMI as a flat monthly amount. If no cash balance is entered, it assumes a placeholder of Rs 10,00,000.
+- The cash view is a simple estimate: constant daily expenses, cost of goods paid as items sell, GST approximated as a rate on monthly profit margin, loan EMI as a flat monthly amount. Until the owner enters a cash balance, the app asks for it instead of showing a runway; the demo uses a sample balance of Rs 10,00,000 and says so.
 - Returns are netted against same-day sales of the same product. A return with no same-day sale is ignored.
 - Scanned or photo PDFs are not supported (needs OCR).
 - Only the top 150 products by sales are used by default (`MAX_SKUS`).

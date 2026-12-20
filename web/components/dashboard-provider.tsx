@@ -29,6 +29,7 @@ type Ctx = {
   needsData: boolean;
   email: string;
   isGuest: boolean;
+  cashSet: boolean;
   params: Params;
   setParams: (p: Partial<Params>) => void;
   reset: () => void;
@@ -55,6 +56,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const [needsData, setNeeds] = useState(false);
   const [email, setEmail] = useState("");
   const [tick, setTick] = useState(0);
+  const [cashSet, setCashSet] = useState(false);
   const seq = useRef(0);
   const firstFetch = useRef(true);
   const tickSeen = useRef(0);
@@ -64,6 +66,8 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     try {
       const s = localStorage.getItem("c2c_params");
       if (s) setP({ ...DEFAULTS, ...JSON.parse(s) });
+      // the default Rs 10L is a placeholder: only trust cash the owner typed in themselves
+      if (localStorage.getItem("c2c_cash_set") === "1") setCashSet(true);
     } catch {}
     setHydrated(true);
     api<{ email: string }>("/me")
@@ -79,6 +83,12 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const setParams = useCallback((p: Partial<Params>) => {
+    if ("opening_cash" in p) {
+      setCashSet(true);
+      try {
+        localStorage.setItem("c2c_cash_set", "1");
+      } catch {}
+    }
     setP((prev) => {
       const n = { ...prev, ...p };
       try {
@@ -90,8 +100,10 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
 
   const reset = useCallback(() => {
     setP(DEFAULTS);
+    setCashSet(false);
     try {
       localStorage.removeItem("c2c_params");
+      localStorage.removeItem("c2c_cash_set");
     } catch {}
   }, []);
 
@@ -158,6 +170,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
       value={{
         data, loading, error, needsData, email,
         isGuest: email.endsWith("@demo.local"),
+        cashSet,
         params, setParams, reset, refresh, version: tick,
       }}
     >

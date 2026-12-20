@@ -32,20 +32,31 @@ def test_classify_demand():
     assert forecast.classify_demand(np.zeros(50)) == "none"
 
 
-def test_sba_routing_and_nonneg():
+def test_fit_forecast_uses_holt_winters_and_nonneg():
     sparse = np.zeros(140)
     sparse[::9] = 4
     fc, sigma, method = forecast.fit_forecast(sparse, 14)
-    assert method in ("croston_sba", "holt_winters")
-    assert (fc >= 0).all() and 0 < fc[0] < 4 and sigma >= 0
+    assert method == "holt_winters"
+    assert np.isfinite(fc).all() and (fc >= 0).all() and sigma >= 0
 
 
-def test_lumpy_weekly_pattern_prefers_holt_winters():
-    # Mon-Fri 10 units, Sat-Sun 0: classified as lumpy/intermittent, but HW learns the week
+def test_lumpy_weekly_pattern_learned():
+    # Mon-Fri 10 units, Sat-Sun 0: Holt-Winters learns the week
     vals = np.tile([10, 10, 10, 10, 10, 0, 0], 20).astype(float)
     assert forecast.classify_demand(vals) in ("intermittent", "lumpy")
     fc, sigma, method = forecast.fit_forecast(vals, 14)
     assert method == "holt_winters" and (fc >= 0).all()
+
+
+def test_short_history_falls_back_to_moving_average():
+    fc, sigma, method = forecast.fit_forecast(np.array([3.0] * 20), 7)
+    assert method == "moving_avg" and len(fc) == 7
+
+
+def test_festival_report_hides_weak_lifts():
+    days = pd.date_range("2024-01-01", periods=800)
+    flat = pd.DataFrame({"date": days, "sku": "A", "quantity": 10.0})
+    assert forecast.festival_report(flat, 400) == []
 
 
 def test_cross_validate_shape_and_sanity():
