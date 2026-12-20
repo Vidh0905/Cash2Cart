@@ -48,6 +48,7 @@ weakest model in this test. The current `auto` is Holt-Winters for products with
   vs 89.1% at +18% now; 300 SKUs: 90.5% at +6.5% vs 88.5% at +7.6%), even though its forecasts were less
   accurate. Safety-stock calibration is the next thing to improve.
 - Raising `SIGMA_K` to 1.15 gave 92.2% / 91.4% fill rate but 44% / 31% more stock than the baseline.
+- `SAFETY_K` (safety stock only) gives the same direction: 1.0 reaches 90.8% fill rate at +31% stock (150 SKUs). The default stays 0.85, since each extra point of fill rate costs a lot of stock.
 
 ## Full results
 
@@ -104,6 +105,21 @@ Point forecasts are identical to the current runs. Only the interval width and s
 |---|---|---|---|
 | 150 SKUs | 93.6% | 92.2% vs 88.0% | 144,051 vs 100,253 |
 | 300 SKUs | 93.6% | 91.4% vs 87.4% | 209,016 vs 160,051 |
+</details>
+
+<details>
+<summary>150 SKUs, safety-stock multiplier sweep (SAFETY_K)</summary>
+
+`SAFETY_K` changes only safety stock, not the interval width (coverage stays 91.1%). Default equals `SIGMA_K` (0.85).
+
+| SAFETY_K | Fill rate | Avg units on hand | Stock vs baseline |
+|---|---|---|---|
+| 0.85 (default) | 89.1% | 118,240 | +17.9% |
+| 1.0 | 90.8% | 131,079 | +30.7% |
+| 1.15 (same as SIGMA_K = 1.15 run) | 92.2% | 144,051 | +43.7% |
+| Baseline (28-day mean) | 88.0% | 100,253 | 0% |
+
+Each step up buys about 1.5 points of fill rate for about 13,000 more units on hand. None of these beat the old Croston routing trade-off (91.1% at +12.1%). Run on 150 SKUs only.
 </details>
 
 <details>
