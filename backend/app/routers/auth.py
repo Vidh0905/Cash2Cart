@@ -30,6 +30,16 @@ RL_FORGOT = Limiter(5, 60, "forgot")
 RL_RESET = Limiter(5, 60, "reset")
 
 
+def _auth_body(token: str, email: str) -> dict:
+    # Cookie is the real login. Token in body only when EXPOSE_TOKEN is on.
+    body = {"email": email}
+
+    if get_settings().expose_token:
+        body["token"] = token
+
+    return body
+
+
 def _user_row(email: str):
     with db.engine.connect() as connection:
         return connection.execute(
@@ -40,7 +50,7 @@ def _user_row(email: str):
         ).first()
 
 
-@router.post("/signup", response_model=AuthOut)
+@router.post("/signup", response_model=AuthOut, response_model_exclude_none=True)
 def signup(
     c: SignupCreds,
     res: Response,
@@ -56,13 +66,10 @@ def signup(
     token = auth.make_token(uid)
     auth.set_cookie(res, token)
 
-    return {
-        "token": token,
-        "email": email,
-    }
+    return _auth_body(token, email)
 
 
-@router.post("/login", response_model=AuthOut)
+@router.post("/login", response_model=AuthOut, response_model_exclude_none=True)
 def login(
     c: Creds,
     res: Response,
@@ -80,13 +87,10 @@ def login(
     token = auth.make_token(row.id)
     auth.set_cookie(res, token)
 
-    return {
-        "token": token,
-        "email": email,
-    }
+    return _auth_body(token, email)
 
 
-@router.post("/guest", response_model=AuthOut)
+@router.post("/guest", response_model=AuthOut, response_model_exclude_none=True)
 def guest(
     res: Response,
     _rl=Depends(RL_GUEST),
@@ -97,10 +101,7 @@ def guest(
     token = auth.make_token(uid)
     auth.set_cookie(res, token)
 
-    return {
-        "token": token,
-        "email": "demo guest",
-    }
+    return _auth_body(token, "demo guest")
 
 
 @router.post("/logout", response_model=OkOut)

@@ -54,7 +54,8 @@ class Reset(BaseModel):
 
 
 class AuthOut(BaseModel):
-    token: str
+    # token only present when EXPOSE_TOKEN=on (tests / API clients). Browser uses the httpOnly cookie.
+    token: str | None = None
     email: str
 
 

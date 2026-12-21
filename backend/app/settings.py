@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     cors_origins: str = ""
 
     rate_limit: str = "on"
+    # Return the JWT in the JSON body of /signup, /login, /guest. Off = cookie only (safer vs XSS).
+    expose_token: bool = False
     trust_proxy: bool = False
     # Proxies between the client and this API when TRUST_PROXY=true. 1 = one proxy (Render only).
     # Behind Vercel rewrite -> Render use 2, else every visitor shares the Vercel IP in the rate limiter.
