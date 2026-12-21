@@ -2,12 +2,16 @@
 
 [![CI](https://github.com/Vidh0905/Cash2Cart/actions/workflows/ci.yml/badge.svg)](https://github.com/Vidh0905/Cash2Cart/actions/workflows/ci.yml)
 
-**Know when you will run out of stock, and out of cash.**
+**Forecast + reorder + cash runway for small Indian shops.**
 
-A forecasting and cash-flow tool for small Indian retailers. Upload your sales, stock and expenses, and get future sales, an order plan and a cash projection in plain language. Try what-if changes before you commit.
+Know when you will run out of stock, and out of cash. Upload your sales, stock and expenses, and get future sales, an order plan and a cash projection in plain language. Try what-if changes before you commit.
 
-**Live demo:** https://cash2-cart.vercel.app (click "Try live demo")
+**Live demo:** https://cash2-cart.vercel.app (click "Try live demo", no signup)
 **API health:** https://cash2cart-api.onrender.com
+
+> Free hosting: the API sleeps when idle, so the first click on "Try live demo" can take up to a minute. After that it is fast.
+
+**Honest numbers:** Holt-Winters beats a seasonal-naive baseline by about 8-9% (MASE 0.916 vs 1.001) on the public UCI Online Retail II dataset. That is UK wholesale data, not Indian retail data. Method and caveats: [docs/EVAL.md](docs/EVAL.md).
 
 ## Screenshots
 
@@ -56,7 +60,7 @@ Small shops often reorder by gut feel. Overstock locks up cash, understock loses
 - Guest demo with automatic cleanup after 24 hours
 - Category column on products (from your files, Tally stock groups, Shopify product types)
 - Account export and audit log
-- Auth: scrypt password hashes, httpOnly cookie JWT with token revocation, rate limits, per-tenant data isolation, password-reset API (the login link is hidden until SMTP is configured)
+- Auth: scrypt password hashes, httpOnly cookie JWT with token revocation (the token is not returned in the login response body), rate limits, per-tenant data isolation, password-reset API (the login link is hidden until SMTP is configured)
 - Alembic migrations run automatically on startup, so old databases are upgraded in place
 
 </details>
@@ -146,7 +150,7 @@ Open http://localhost:3000 and click "Try live demo".
 
 ## API
 
-FastAPI. Interactive Swagger docs at `/docs` in local/dev only (disabled when `ENV=prod`).
+FastAPI. Interactive Swagger docs at `/docs` in local/dev only (disabled when `ENV=prod`). Login sets an httpOnly cookie. The JSON body has no token unless `EXPOSE_TOKEN=true` (off by default, used by the test suite).
 
 | Area | Examples |
 |---|---|
@@ -161,7 +165,7 @@ FastAPI. Interactive Swagger docs at `/docs` in local/dev only (disabled when `E
 - **Holt-Winters, not a deep model.** Each shop has little history per product, so a simple, interpretable model is more reliable and easy to explain to a shopkeeper. Per-product routing to Croston was tried and removed because it measured worse (see Accuracy).
 - **Festival lift is learned per shop.** A fixed "Diwali = +30%" would be wrong for most shops, so the lift is estimated from that shop's own past sales, and shops can switch festivals on or off.
 - **DB-backed job queue, no Redis.** Imports and large uploads need background work, but a worker-thread queue backed by the database keeps hosting simple and jobs survive restarts. The trade-off is one API process (see Limitations).
-- **Cookie JWT with revocation.** The token lives in an httpOnly cookie (not readable by JavaScript), and changing the password invalidates old tokens and reset links.
+- **Cookie-only login.** The token lives in an httpOnly cookie (not readable by JavaScript) and is not sent in the response body, so an XSS bug cannot copy it. Changing the password invalidates old tokens and reset links.
 - **Locale-safe holiday names.** The `holidays` package picks holiday names from the system locale, which silently dropped Eid from the forecast on one machine. The language is now pinned to `en_IN`, and a test checks that every festival resolves.
 - **Migrations on startup.** Alembic runs automatically so a deploy never leaves the schema behind the code, and a test fails if models and migrations drift apart.
 
@@ -197,6 +201,7 @@ npx playwright test
 2. **API (Render):** web service, root directory `backend`, runtime Docker. Environment: `ENV=prod`, `JWT_SECRET` (random, 64 chars), `DATABASE_URL`, `APP_URL` (the exact web URL, https, no trailing slash), `TRUST_PROXY=true`, `PROXY_HOPS=2` (Vercel rewrite -> Render; otherwise all visitors share one rate-limit bucket). Add `SMTP_*` and re-add the "Forgot password?" link in `web/components/auth-form.tsx` if you want password-reset emails.
 3. **Web (Vercel):** root directory `web`, environment `BACKEND_URL` (the Render URL). Set it **before** building, because rewrites are baked in at build time.
 4. Update `APP_URL` on Render with the final Vercel URL and redeploy.
+5. **Optional, free-tier cold start:** Render free sleeps after 15 minutes idle. A free cron service (for example cron-job.org) calling `GET /health` every 10 minutes keeps it awake. Use `/health`, not `/health/ready`, so the free Neon database can still sleep.
 
 ## Limitations
 
@@ -207,6 +212,7 @@ npx playwright test
 - Only the top 150 products by sales are used by default (`MAX_SKUS`).
 - Products come from file uploads; there is no in-app product editor yet.
 - Rate limiter and cache are in-process, so run a single API worker. Behind a proxy, set `TRUST_PROXY=true` so clients are counted separately.
+- Free hosting sleeps when idle, so the first request after a quiet period is slow.
 
 ## License
 
